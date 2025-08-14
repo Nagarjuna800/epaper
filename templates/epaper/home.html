@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-content text-center">
+            <h1 class="display-4 fw-bold mb-4">Welcome to {{ site_settings.site_name|default:"Kalam Jyothi E-Paper" }}</h1>
+            <p class="lead mb-5">Experience digital news like never before. Read the latest e-papers with modern design, fast loading, and seamless navigation.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{% url 'epaper:epaper_list' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-newspaper me-2"></i>Browse E-Papers
+                </a>
+                <a href="{% url 'epaper:contact' %}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-envelope me-2"></i>Contact Us
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured E-Papers Section -->
+{% if featured_epapers %}
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">
+            <i class="fas fa-star text-warning me-2"></i>Featured E-Papers
+        </h2>
+        <div class="grid-container grid-3">
+            {% for epaper in featured_epapers %}
+            <div class="card featured-epaper">
+                <span class="badge">Featured</span>
+                {% if epaper.pages.first.image %}
+                <img src="{{ epaper.pages.first.image.url }}" class="card-img-top" alt="{{ epaper.title }}">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 250px;">
+                    <i class="fas fa-newspaper fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ epaper.title }}</h5>
+                    <p class="card-text">{{ epaper.description|striptags|truncatechars:100 }}</p>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i>{{ epaper.publication_date }}
+                        </small>
+                        <span class="badge bg-primary">{{ epaper.category.name }}</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ epaper.get_absolute_url }}" class="btn btn-primary flex-fill">
+                            <i class="fas fa-eye me-1"></i>Read Now
+                        </a>
+                        {% if epaper.pdf %}
+                        <a href="{% url 'epaper:download_pdf' epaper.slug %}" class="btn btn-outline-primary">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Latest E-Papers Section -->
+<section class="section bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <h2 class="section-title mb-0">
+                <i class="fas fa-clock text-info me-2"></i>Latest E-Papers
+            </h2>
+            <a href="{% url 'epaper:epaper_list' %}" class="btn btn-outline-primary">
+                View All <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="grid-container grid-4">
+            {% for epaper in latest_epapers %}
+            <div class="card">
+                {% if epaper.pages.first.thumbnail %}
+                <img src="{{ epaper.pages.first.thumbnail.url }}" class="card-img-top" alt="{{ epaper.title }}">
+                {% elif epaper.pages.first.image %}
+                <img src="{{ epaper.pages.first.image.url }}" class="card-img-top" alt="{{ epaper.title }}">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-newspaper fa-2x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h6 class="card-title">{{ epaper.title|truncatechars:40 }}</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <small class="text-muted">{{ epaper.publication_date }}</small>
+                        <small class="badge bg-secondary">{{ epaper.category.name }}</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ epaper.get_absolute_url }}" class="btn btn-primary btn-sm flex-fill">
+                            <i class="fas fa-eye me-1"></i>View
+                        </a>
+                        {% if epaper.pdf %}
+                        <a href="{% url 'epaper:download_pdf' epaper.slug %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-newspaper fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No E-Papers Available</h4>
+                <p class="text-muted">Please check back later for new e-papers.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+{% if categories_with_count %}
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">
+            <i class="fas fa-list text-success me-2"></i>Browse by Categories
+        </h2>
+        <div class="grid-container grid-4">
+            {% for category in categories_with_count %}
+            <div class="category-card">
+                <div class="icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <h5 class="card-title">{{ category.name }}</h5>
+                <p class="card-text">{{ category.description|truncatechars:60 }}</p>
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ category.epaper_count }} E-Papers</span>
+                </div>
+                <a href="{% url 'epaper:category_detail' category.slug %}" class="btn btn-outline-primary">
+                    Browse <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Features Section -->
+<section class="section bg-primary text-white">
+    <div class="container">
+        <h2 class="section-title text-white">Why Choose Our E-Paper?</h2>
+        <div class="grid-container grid-4">
+            <div class="text-center">
+                <div class="feature-icon mb-3">
+                    <i class="fas fa-mobile-alt fa-3x"></i>
+                </div>
+                <h5>Mobile Responsive</h5>
+                <p>Read on any device with our fully responsive design</p>
+            </div>
+            <div class="text-center">
+                <div class="feature-icon mb-3">
+                    <i class="fas fa-download fa-3x"></i>
+                </div>
+                <h5>PDF Download</h5>
+                <p>Download complete e-papers for offline reading</p>
+            </div>
+            <div class="text-center">
+                <div class="feature-icon mb-3">
+                    <i class="fas fa-search fa-3x"></i>
+                </div>
+                <h5>Smart Search</h5>
+                <p>Find articles and news quickly with our search feature</p>
+            </div>
+            <div class="text-center">
+                <div class="feature-icon mb-3">
+                    <i class="fas fa-clock fa-3x"></i>
+                </div>
+                <h5>Daily Updates</h5>
+                <p>Fresh content delivered daily with the latest news</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.feature-icon {
+    transition: var(--transition);
+}
+
+.feature-icon:hover {
+    transform: scale(1.1);
+}
+
+.hero-section h1 {
+    font-size: 3.5rem;
+    font-weight: 700;
+}
+
+.hero-section p {
+    font-size: 1.25rem;
+    opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+    .hero-section h1 {
+        font-size: 2.5rem;
+    }
+    
+    .hero-section p {
+        font-size: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Add smooth animations
+$(document).ready(function() {
+    // Fade in cards on scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+    
+    // Observe all cards
+    document.querySelectorAll('.card, .category-card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(card);
+    });
+});
+</script>
+{% endblock %}

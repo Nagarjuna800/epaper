@@ -1,0 +1,218 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    
+    <!-- SEO Meta Tags -->
+    <title>{% block title %}{{ page_title }} - {{ site_settings.site_name|default:"Kalam Jyothi E-Paper" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ site_settings.site_description|default:'Read latest e-papers online. Digital newspaper with all pages available for viewing and download.' }}{% endblock %}">
+    <meta name="keywords" content="{% block meta_keywords %}{{ site_settings.meta_keywords|default:'e-paper, digital newspaper, online newspaper, news, daily paper' }}{% endblock %}">
+    <meta name="author" content="{{ site_settings.site_name|default:'Kalam Jyothi E-Paper' }}">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{% block og_title %}{{ page_title }} - {{ site_settings.site_name|default:'Kalam Jyothi E-Paper' }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ site_settings.site_description|default:'Read latest e-papers online' }}{% endblock %}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% if site_settings.site_logo %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ site_settings.site_logo.url }}">
+    {% endif %}
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="{% block twitter_title %}{{ page_title }} - {{ site_settings.site_name|default:'Kalam Jyothi E-Paper' }}{% endblock %}">
+    <meta property="twitter:description" content="{% block twitter_description %}{{ site_settings.site_description|default:'Read latest e-papers online' }}{% endblock %}">
+    
+    <!-- Favicon -->
+    {% if site_settings.site_favicon %}
+    <link rel="icon" type="image/x-icon" href="{{ site_settings.site_favicon.url }}">
+    {% else %}
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    {% endif %}
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <!-- Top Header -->
+        <div class="top-header bg-primary text-white py-2">
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            {% if site_settings.contact_email %}
+                            <span class="me-3">
+                                <i class="fas fa-envelope me-1"></i>
+                                {{ site_settings.contact_email }}
+                            </span>
+                            {% endif %}
+                            {% if site_settings.contact_phone %}
+                            <span>
+                                <i class="fas fa-phone me-1"></i>
+                                {{ site_settings.contact_phone }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center justify-content-end">
+                            <span class="me-3">
+                                <i class="fas fa-calendar-alt me-1"></i>
+                                <span id="current-date"></span>
+                            </span>
+                            <!-- Social Media Links -->
+                            <div class="social-links">
+                                {% if site_settings.facebook_url %}
+                                <a href="{{ site_settings.facebook_url }}" target="_blank" class="text-white me-2">
+                                    <i class="fab fa-facebook-f"></i>
+                                </a>
+                                {% endif %}
+                                {% if site_settings.twitter_url %}
+                                <a href="{{ site_settings.twitter_url }}" target="_blank" class="text-white me-2">
+                                    <i class="fab fa-twitter"></i>
+                                </a>
+                                {% endif %}
+                                {% if site_settings.instagram_url %}
+                                <a href="{{ site_settings.instagram_url }}" target="_blank" class="text-white me-2">
+                                    <i class="fab fa-instagram"></i>
+                                </a>
+                                {% endif %}
+                                {% if site_settings.youtube_url %}
+                                <a href="{{ site_settings.youtube_url }}" target="_blank" class="text-white">
+                                    <i class="fab fa-youtube"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Header -->
+        <div class="main-header bg-white shadow-sm">
+            <div class="container">
+                <!-- Navigation -->
+                <nav class="navbar navbar-expand-lg navbar-light py-3">
+                    <!-- Logo -->
+                    <a href="{% url 'epaper:home' %}" class="navbar-brand logo">
+                        {% if site_settings.site_logo %}
+                        <img src="{{ site_settings.site_logo.url }}" alt="{{ site_settings.site_name }}" class="img-fluid" style="max-height: 60px;">
+                        {% else %}
+                        <h3 class="mb-0 text-primary fw-bold">{{ site_settings.site_name|default:"Kalam Jyothi" }}</h3>
+                        {% endif %}
+                    </a>
+                    
+                    <!-- Mobile menu toggle button -->
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    
+                    <!-- Navigation menu -->
+                    <div class="collapse navbar-collapse" id="navbarNav">
+                        <ul class="navbar-nav ms-auto">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'epaper:home' %}">
+                                    <i class="fas fa-home"></i>
+                                    <span>Home</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'epaper_list' %}active{% endif %}" href="{% url 'epaper:epaper_list' %}">
+                                    <i class="fas fa-newspaper"></i>
+                                    <span>E-Papers</span>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="categoriesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-list"></i>
+                                    <span>Categories</span>
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="categoriesDropdown">
+                                    {% for category in categories %}
+                                    <li>
+                                            <i class="fas fa-folder me-2"></i>
+                                            {{ category.name }}
+                                        </a>
+                                    </li>
+                                    {% empty %}
+                                    <li><span class="dropdown-item-text text-muted">No categories available</span></li>
+                                    {% endfor %}
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'epaper:about' %}">
+                                    <i class="fas fa-info-circle"></i>
+                                    <span>About</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'epaper:contact' %}">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>Contact</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Messages -->
+        {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Google Analytics -->
+    {% if site_settings.google_analytics_id %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ site_settings.google_analytics_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ site_settings.google_analytics_id }}');
+    </script>
+    {% endif %}
+</body>
+</html>

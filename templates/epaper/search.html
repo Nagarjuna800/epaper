@@ -1,0 +1,401 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Search Header -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body py-5 text-center">
+                    <i class="fas fa-search fa-3x text-primary mb-3"></i>
+                    <h1 class="display-5 fw-bold mb-3">Search E-Papers</h1>
+                    <p class="lead text-muted mb-4">Find your favorite e-papers quickly and easily</p>
+                    
+                    <!-- Search Form -->
+                    <div class="row justify-content-center">
+                        <div class="col-md-8 col-lg-6">
+                            <form method="GET" class="d-flex">
+                                <input type="text" class="form-control form-control-lg" name="q" 
+                                       placeholder="Search e-papers, categories, or keywords..." 
+                                       value="{{ query }}" required>
+                                <button type="submit" class="btn btn-primary btn-lg ms-2">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if query %}
+    <!-- Search Results Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-2">
+                                Search Results for "{{ query }}"
+                                {% if page_obj %}
+                                <span class="badge bg-primary">{{ page_obj.paginator.count }}</span>
+                                {% else %}
+                                <span class="badge bg-secondary">0</span>
+                                {% endif %}
+                            </h3>
+                            {% if page_obj and page_obj.paginator.count > 0 %}
+                            <p class="text-muted mb-0">
+                                Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} results
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <a href="{% url 'epaper:search' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Clear Search
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Results -->
+    {% if page_obj and page_obj.object_list %}
+    <div class="row">
+        {% for epaper in page_obj.object_list %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm hover-shadow">
+                <div class="position-relative">
+                    {% if epaper.cover_image %}
+                    <img src="{{ epaper.cover_image.url }}" class="card-img-top" alt="{{ epaper.title }}" style="height: 250px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 250px;">
+                        <i class="fas fa-newspaper fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    {% if epaper.is_featured %}
+                    <div class="position-absolute top-0 start-0 m-2">
+                        <span class="badge bg-warning text-dark">
+                            <i class="fas fa-star me-1"></i>Featured
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="position-absolute top-0 end-0 m-2">
+                        <span class="badge bg-primary">{{ epaper.pages.count }} Pages</span>
+                    </div>
+                </div>
+                
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2">
+                        {% if epaper.category %}
+                        <span class="badge bg-secondary">{{ epaper.category.name }}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <h5 class="card-title">{{ epaper.title|truncatechars:50 }}</h5>
+                    {% if epaper.description %}
+                    <p class="card-text text-muted flex-grow-1">{{ epaper.description|truncatewords:15 }}</p>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>{{ epaper.publication_date|date:"M d, Y" }}
+                            </small>
+                            <small class="text-muted">
+                                <i class="fas fa-eye me-1"></i>{{ epaper.view_count }} views
+                            </small>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'epaper:epaper_detail' epaper.slug %}" class="btn btn-primary btn-sm flex-grow-1">
+                                <i class="fas fa-eye me-2"></i>View E-Paper
+                            </a>
+                            {% if epaper.pdf %}
+                            <a href="{% url 'epaper:download_pdf' epaper.slug %}" class="btn btn-outline-success btn-sm" target="_blank" title="Download PDF">
+                                <i class="fas fa-download"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <nav aria-label="Search results pagination">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page=1">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?q={{ query }}&page={{ page_obj.paginator.num_pages }}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+
+    {% elif query %}
+    <!-- No Results Found -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search-minus fa-4x text-muted mb-4"></i>
+                    <h3 class="text-muted mb-3">No results found</h3>
+                    <p class="text-muted mb-4">
+                        We couldn't find any e-papers matching "{{ query }}". 
+                        Try different keywords or browse our categories.
+                    </p>
+                    
+                    <!-- Search Suggestions -->
+                    <div class="row justify-content-center mb-4">
+                        <div class="col-md-8">
+                            <h5 class="mb-3">Search Tips:</h5>
+                            <ul class="list-unstyled text-start">
+                                <li class="mb-2">
+                                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                                    Try using different or fewer keywords
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                                    Check your spelling
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                                    Use more general terms
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                                    Browse by category instead
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 justify-content-center">
+                        <a href="{% url 'epaper:epaper_list' %}" class="btn btn-primary">
+                            <i class="fas fa-newspaper me-2"></i>Browse All E-Papers
+                        </a>
+                        <a href="{% url 'epaper:home' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-home me-2"></i>Go to Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Popular Categories -->
+    {% if categories and not query %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">Browse by Category</h3>
+            <div class="row">
+                {% for category in categories %}
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <a href="{% url 'epaper:category_detail' category.slug %}" class="text-decoration-none">
+                        <div class="card category-card h-100 text-center">
+                            <div class="card-body">
+                                <i class="fas fa-folder fa-2x text-primary mb-3"></i>
+                                <h6 class="card-title">{{ category.name }}</h6>
+                                <small class="text-muted">{{ category.epaper_count }} e-papers</small>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent E-Papers -->
+    {% if recent_epapers and not query %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">Recent E-Papers</h3>
+            <div class="row">
+                {% for epaper in recent_epapers %}
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="card h-100 shadow-sm hover-shadow">
+                        {% if epaper.cover_image %}
+                        <img src="{{ epaper.cover_image.url }}" class="card-img-top" alt="{{ epaper.title }}" style="height: 180px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 180px;">
+                            <i class="fas fa-newspaper fa-2x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title">{{ epaper.title|truncatechars:40 }}</h6>
+                            <p class="card-text text-muted small">{{ epaper.publication_date|date:"M d, Y" }}</p>
+                            <a href="{% url 'epaper:epaper_detail' epaper.slug %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hover-shadow {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-shadow:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+}
+
+.category-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.category-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
+    background: var(--bs-light);
+}
+
+.card-img-top {
+    transition: transform 0.3s ease;
+}
+
+.card:hover .card-img-top {
+    transform: scale(1.02);
+}
+
+.search-highlight {
+    background-color: yellow;
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    .display-5 {
+        font-size: 2rem;
+    }
+    
+    .d-flex.gap-2 {
+        flex-direction: column;
+        gap: 0.5rem !important;
+    }
+    
+    .flex-grow-1 {
+        margin-bottom: 1rem;
+    }
+    
+    .form-control-lg {
+        font-size: 1rem;
+    }
+    
+    .btn-lg {
+        font-size: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-focus search input on page load
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.querySelector('input[name="q"]');
+    if (searchInput && !searchInput.value) {
+        searchInput.focus();
+    }
+});
+
+// Auto-hide alerts after 5 seconds
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        var alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            var bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+});
+
+// Highlight search terms in results
+/* {% if query %} */
+document.addEventListener('DOMContentLoaded', function() {
+    var searchTerms = '{{ query }}'.toLowerCase().split(' ');
+    var textNodes = [];
+    
+    // Find all text nodes in card titles and descriptions
+    var cardTitles = document.querySelectorAll('.card-title');
+    var cardTexts = document.querySelectorAll('.card-text');
+    
+    function highlightText(element) {
+        var text = element.textContent.toLowerCase();
+        var originalText = element.innerHTML;
+        
+        searchTerms.forEach(function(term) {
+            if (term.length > 2 && text.includes(term)) {
+                var regex = new RegExp('(' + term + ')', 'gi');
+                originalText = originalText.replace(regex, '<span class="search-highlight">$1</span>');
+            }
+        });
+        
+        element.innerHTML = originalText;
+    }
+    
+    cardTitles.forEach(highlightText);
+    cardTexts.forEach(highlightText);
+});
+/* {% endif %} */
+</script>
+{% endblock %}

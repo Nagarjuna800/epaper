@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- E-Paper Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'epaper:home' %}">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'epaper:epaper_list' %}">E-Papers</a></li>
+                    {% if epaper.category %}
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'epaper:category_detail' epaper.category.slug %}">{{ epaper.category.name }}</a>
+                    </li>
+                    {% endif %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ epaper.title }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- E-Paper Info -->
+    <div class="row mb-5">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            {% if epaper.category %}
+                            <span class="badge bg-primary mb-2">{{ epaper.category.name }}</span>
+                            {% endif %}
+                            <h1 class="h2 mb-2">{{ epaper.title }}</h1>
+                            <div class="text-muted mb-3">
+                                <i class="fas fa-calendar me-2"></i>{{ epaper.publication_date|date:"F d, Y" }}
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-eye me-2"></i>{{ epaper.view_count }} views
+                                {% if epaper.pdf %}
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-download me-2"></i>{{ epaper.pdf.download_count }} downloads
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            {% if epaper.pdf %}
+                            <a href="{% url 'epaper:download_pdf' epaper.slug %}" class="btn btn-outline-primary me-2" target="_blank">
+                                <i class="fas fa-download me-2"></i>Download PDF
+                            </a>
+                            {% endif %}
+                            <button class="btn btn-outline-secondary" onclick="sharePage()">
+                                <i class="fas fa-share-alt me-2"></i>Share
+                            </button>
+                        </div>
+                    </div>
+
+                    {% if epaper.description %}
+                    <div class="mb-4">
+                        <p class="lead">{{ epaper.description }}</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- E-Paper Pages -->
+                    {% if epaper.pages.exists %}
+                    <div class="epaper-pages">
+                        <h3 class="mb-4">E-Paper Pages</h3>
+                        <div class="row">
+                            {% for page in epaper.pages.all %}
+                            <div class="col-lg-4 col-md-6 mb-4">
+                                <div class="card page-card h-100">
+                                    <div class="position-relative">
+                                        {% if page.page_image %}
+                                        <img src="{{ page.page_image.url }}" class="card-img-top" alt="Page {{ page.page_number }}" style="height: 300px; object-fit: cover;">
+                                        {% else %}
+                                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 300px;">
+                                            <i class="fas fa-file-alt fa-3x text-muted"></i>
+                                        </div>
+                                        {% endif %}
+                                        <div class="position-absolute top-0 start-0 m-2">
+                                            <span class="badge bg-dark">Page {{ page.page_number }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <h5 class="card-title">Page {{ page.page_number }}</h5>
+                                        {% if page.description %}
+                                        <p class="card-text text-muted">{{ page.description|truncatewords:15 }}</p>
+                                        {% endif %}
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <a href="{% url 'epaper:page_detail' epaper.slug page.page_number %}" class="btn btn-primary btn-sm">
+                                                <i class="fas fa-eye me-1"></i>View Page
+                                            </a>
+                                            <small class="text-muted">{{ page.view_count }} views</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No pages available</h4>
+                        <p class="text-muted">Pages for this e-paper will be available soon.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Quick Actions</h5>
+                    <div class="d-grid gap-2">
+                        {% if epaper.pdf %}
+                        <a href="{% url 'epaper:download_pdf' epaper.slug %}" class="btn btn-primary" target="_blank">
+                            <i class="fas fa-download me-2"></i>Download Full PDF
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'epaper:epaper_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-newspaper me-2"></i>Browse All E-Papers
+                        </a>
+                        {% if epaper.category %}
+                        <a href="{% url 'epaper:category_detail' epaper.category.slug %}" class="btn btn-outline-info">
+                            <i class="fas fa-folder me-2"></i>More in {{ epaper.category.name }}
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- E-Paper Stats -->
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Statistics</h5>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="stat-item">
+                                <h4 class="text-primary mb-1">{{ epaper.view_count }}</h4>
+                                <small class="text-muted">Total Views</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-item">
+                                <h4 class="text-success mb-1">{{ epaper.pages.count }}</h4>
+                                <small class="text-muted">Total Pages</small>
+                            </div>
+                        </div>
+                        {% if epaper.pdf %}
+                        <div class="col-6 mt-3">
+                            <div class="stat-item">
+                                <h4 class="text-info mb-1">{{ epaper.pdf.download_count }}</h4>
+                                <small class="text-muted">Downloads</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="col-6 mt-3">
+                            <div class="stat-item">
+                                <h4 class="text-warning mb-1">{{ epaper.publication_date|date:"M d" }}</h4>
+                                <small class="text-muted">Published</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advertisements -->
+            {% if advertisements %}
+            <div class="card shadow mb-4">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Advertisement</h6>
+                    {% for ad in advertisements %}
+                    {% if ad.position == 'sidebar' %}
+                    <div class="advertisement mb-3">
+                        {% if ad.link %}
+                        <a href="{% url 'epaper:ad_click' ad.id %}" target="_blank">
+                        {% endif %}
+                            {% if ad.image %}
+                            <img src="{{ ad.image.url }}" alt="{{ ad.title }}" class="img-fluid rounded">
+                            {% endif %}
+                            {% if ad.content %}
+                            <div class="mt-2">{{ ad.content|safe }}</div>
+                            {% endif %}
+                        {% if ad.link %}
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Related E-Papers -->
+    {% if related_epapers %}
+    <div class="row">
+        <div class="col-12">
+            <h3 class="mb-4">Related E-Papers</h3>
+            <div class="row">
+                {% for related_epaper in related_epapers %}
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="card h-100 hover-shadow">
+                        {% if related_epaper.cover_image %}
+                        <img src="{{ related_epaper.cover_image.url }}" class="card-img-top" alt="{{ related_epaper.title }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+                            <i class="fas fa-newspaper fa-2x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title">{{ related_epaper.title|truncatechars:50 }}</h6>
+                            <p class="card-text text-muted small">{{ related_epaper.publication_date|date:"M d, Y" }}</p>
+                            <a href="{% url 'epaper:epaper_detail' related_epaper.slug %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="shareModalLabel">Share this E-Paper</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="shareUrl" class="form-label">Share URL:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="shareUrl" value="{{ request.build_absolute_uri }}" readonly>
+                        <button class="btn btn-outline-primary" type="button" onclick="copyToClipboard()">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}" target="_blank" class="btn btn-primary">
+                        <i class="fab fa-facebook-f me-2"></i>Facebook
+                    </a>
+                    <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri|urlencode }}&text={{ epaper.title|urlencode }}" target="_blank" class="btn btn-info">
+                        <i class="fab fa-twitter me-2"></i>Twitter
+                    </a>
+                    <a href="https://wa.me/?text={{ epaper.title|urlencode }} {{ request.build_absolute_uri|urlencode }}" target="_blank" class="btn btn-success">
+                        <i class="fab fa-whatsapp me-2"></i>WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.page-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+}
+
+.stat-item {
+    transition: transform 0.3s ease;
+}
+
+.stat-item:hover {
+    transform: scale(1.05);
+}
+
+.advertisement {
+    transition: transform 0.3s ease;
+}
+
+.advertisement:hover {
+    transform: scale(1.02);
+}
+
+.hover-shadow {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-shadow:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
+}
+
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .btn {
+        font-size: 0.875rem;
+    }
+    
+    .stat-item h4 {
+        font-size: 1.25rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function sharePage() {
+    var shareModal = new bootstrap.Modal(document.getElementById('shareModal'));
+    shareModal.show();
+}
+
+function copyToClipboard() {
+    var shareUrl = document.getElementById('shareUrl');
+    shareUrl.select();
+    shareUrl.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(shareUrl.value).then(function() {
+        // Show success message
+        var button = event.target.closest('button');
+        var originalHTML = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-check"></i>';
+        button.classList.add('btn-success');
+        button.classList.remove('btn-outline-primary');
+        
+        setTimeout(function() {
+            button.innerHTML = originalHTML;
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+        }, 2000);
+    });
+}
+
+// Auto-hide alerts after 5 seconds
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        var alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            var bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+});
+</script>
+{% endblock %}

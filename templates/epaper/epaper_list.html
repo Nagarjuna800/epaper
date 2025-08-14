@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-5 fw-bold">
+                        <i class="fas fa-newspaper text-primary me-2"></i>
+                        {% if selected_category %}
+                            {{ selected_category.name }} E-Papers
+                        {% else %}
+                            All E-Papers
+                        {% endif %}
+                    </h1>
+                    {% if selected_category and selected_category.description %}
+                    <p class="lead text-muted">{{ selected_category.description }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="badge bg-primary fs-6">
+                        {{ page_obj.paginator.count }} E-Papers Found
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <!-- Search -->
+                        <div class="col-md-4">
+                            <label for="search" class="form-label">Search</label>
+                            <input type="text" class="form-control" id="search" name="search" 
+                                   value="{{ search_query }}" placeholder="Search e-papers...">
+                        </div>
+                        
+                        <!-- Category Filter -->
+                        <div class="col-md-3">
+                            <label for="category" class="form-label">Category</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="">All Categories</option>
+                                {% for category in categories %}
+                                <option value="{{ category.slug }}" {% if selected_category.slug == category.slug %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Year Filter -->
+                        <div class="col-md-3">
+                            <label for="year" class="form-label">Year</label>
+                            <select class="form-select" id="year" name="year">
+                                <option value="">All Years</option>
+                                {% for year_date in available_years %}
+                                <option value="{{ year_date.year }}" {% if selected_year == year_date.year %}selected{% endif %}>
+                                    {{ year_date.year }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Filter Button -->
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- E-Papers Grid -->
+    {% if page_obj.object_list %}
+    <div class="row">
+        {% for epaper in page_obj.object_list %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm hover-shadow epaper-card">
+                <!-- E-Paper Image -->
+                <div class="position-relative">
+                    {% if epaper.pages.first.thumbnail %}
+                    <img src="{{ epaper.pages.first.thumbnail.url }}" class="card-img-top" 
+                         alt="{{ epaper.title }}" style="height: 300px; object-fit: cover;">
+                    {% elif epaper.pages.first.image %}
+                    <img src="{{ epaper.pages.first.image.url }}" class="card-img-top" 
+                         alt="{{ epaper.title }}" style="height: 300px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                         style="height: 300px;">
+                        <i class="fas fa-newspaper fa-4x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Featured Badge -->
+                    {% if epaper.is_featured %}
+                    <span class="position-absolute top-0 start-0 badge bg-warning m-2">
+                        <i class="fas fa-star me-1"></i>Featured
+                    </span>
+                    {% endif %}
+                    
+                    <!-- Page Count Badge -->
+                    {% if epaper.pages.count %}
+                    <span class="position-absolute top-0 end-0 badge bg-primary m-2">
+                        {{ epaper.pages.count }} Pages
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <!-- Card Content -->
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ epaper.title }}</h5>
+                    
+                    {% if epaper.description %}
+                    <p class="card-text text-muted">{{ epaper.description|striptags|truncatechars:120 }}</p>
+                    {% endif %}
+                    
+                    <!-- Metadata -->
+                    <div class="row text-muted small mb-3">
+                        <div class="col-6">
+                            <i class="fas fa-calendar me-1"></i>
+                            {{ epaper.publication_date }}
+                        </div>
+                        <div class="col-6 text-end">
+                            <i class="fas fa-eye me-1"></i>
+                            {{ epaper.views_count }} views
+                        </div>
+                    </div>
+                    
+                    <!-- Category Badge -->
+                    <div class="mb-3">
+                        <span class="badge bg-secondary">
+                            <i class="fas fa-folder me-1"></i>{{ epaper.category.name }}
+                        </span>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="mt-auto">
+                        <div class="d-grid gap-2">
+                            <a href="{{ epaper.get_absolute_url }}" class="btn btn-primary">
+                                <i class="fas fa-eye me-2"></i>View E-Paper
+                            </a>
+                            <div class="d-flex gap-2">
+                                {% if epaper.pdf %}
+                                <a href="{% url 'epaper:download_pdf' epaper.slug %}" 
+                                   class="btn btn-outline-primary flex-fill">
+                                    <i class="fas fa-download me-1"></i>PDF
+                                </a>
+                                {% endif %}
+                                <button class="btn btn-outline-secondary flex-fill" 
+                                        onclick="shareEPaper('{{ epaper.title }}', '{{ request.build_absolute_uri }}{{ epaper.get_absolute_url }}')">
+                                    <i class="fas fa-share me-1"></i>Share
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Card Footer -->
+                <div class="card-footer bg-transparent">
+                    <small class="text-muted">
+                        <i class="fas fa-user me-1"></i>By {{ epaper.created_by.get_full_name|default:epaper.created_by.username }}
+                        <span class="float-end">
+                            <i class="fas fa-clock me-1"></i>{{ epaper.created_at|timesince }} ago
+                        </span>
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <nav aria-label="E-Papers pagination">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if selected_year %}year={{ selected_year }}&{% endif %}page=1">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if selected_year %}year={{ selected_year }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if selected_year %}year={{ selected_year }}&{% endif %}page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if selected_year %}year={{ selected_year }}&{% endif %}page={{ page_obj.next_page_number }}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if selected_category %}category={{ selected_category.slug }}&{% endif %}{% if selected_year %}year={{ selected_year }}&{% endif %}page={{ page_obj.paginator.num_pages }}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- No E-Papers Found -->
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-4x text-muted mb-4"></i>
+                <h3 class="text-muted">No E-Papers Found</h3>
+                <p class="text-muted">
+                    {% if search_query %}
+                        No e-papers match your search for "{{ search_query }}".
+                    {% elif selected_category %}
+                        No e-papers found in the {{ selected_category.name }} category.
+                    {% elif selected_year %}
+                        No e-papers found for the year {{ selected_year }}.
+                    {% else %}
+                        There are no e-papers available at the moment.
+                    {% endif %}
+                </p>
+                <a href="{% url 'epaper:epaper_list' %}" class="btn btn-primary">
+                    <i class="fas fa-refresh me-2"></i>View All E-Papers
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Sidebar Advertisements -->
+{% for ad in advertisements %}
+{% if ad.position == 'sidebar' %}
+<div class="advertisement" data-ad-id="{{ ad.id }}">
+    {% if ad.link %}
+    <a href="{% url 'epaper:ad_click' ad.id %}" target="_blank">
+    {% endif %}
+        <img src="{{ ad.image.url }}" alt="{{ ad.title }}" class="img-fluid">
+    {% if ad.link %}
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.epaper-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.epaper-card:hover {
+    transform: translateY(-5px);
+}
+
+.card-img-top {
+    transition: transform 0.3s ease;
+}
+
+.epaper-card:hover .card-img-top {
+    transform: scale(1.05);
+}
+
+.filter-form .form-control,
+.filter-form .form-select {
+    border-radius: 0.5rem;
+}
+
+.pagination .page-link {
+    border-radius: 0.5rem;
+    margin: 0 0.25rem;
+    color: var(--bs-primary);
+    border: 1px solid #dee2e6;
+}
+
+.pagination .page-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0,0,0,0.1);
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 0.5rem 0.75rem;
+}
+
+@media (max-width: 768px) {
+    .card-img-top {
+        height: 250px !important;
+    }
+    
+    .filter-form .col-md-2,
+    .filter-form .col-md-3,
+    .filter-form .col-md-4 {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Auto-submit form when filter changes
+    $('#category, #year').on('change', function() {
+        $(this).closest('form').submit();
+    });
+    
+    // Clear filters
+    $('.clear-filters').on('click', function(e) {
+        e.preventDefault();
+        $('#search').val('');
+        $('#category').val('');
+        $('#year').val('');
+        $(this).closest('form').submit();
+    });
+    
+    // Infinite scroll (optional)
+    if (typeof InfiniteScroll !== 'undefined') {
+        $('.row').infiniteScroll({
+            path: '.pagination .page-item:last-child a',
+            append: '.col-lg-4',
+            history: false,
+        });
+    }
+});
+</script>
+{% endblock %}
